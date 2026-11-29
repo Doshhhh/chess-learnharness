@@ -1572,6 +1572,9 @@ for (const name of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.was
   fs.copyFileSync(path.join(engineSource, "bin", name), path.join(output, "engine", name));
 }
 fs.copyFileSync(path.join(engineSource, "Copying.txt"), path.join(output, "engine", "COPYING.txt"));
+// The engine is CommonJS; keep a "type": "module" package above it from loading it as ESM.
+fs.writeFileSync(path.join(output, "engine", "package.json"), `${JSON.stringify({ type: "commonjs" })}
+`);
 ```
 
 - [ ] **Step 2: Version** — set `"version": "0.2.0"` in `manifest.json` and `package.json`; in `manifest.json` change `description` to `"Chess boards for lessons and games against Stockfish: positions with arrows, move-by-move playback, tasks on the board, and a Chess page to play a bot at your rating with move badges, coach comments and a review."`

@@ -58,3 +58,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.```
+
+## Stockfish 19 (stockfish.js)
+
+`dist/engine/stockfish-19-lite-single.js` and `.wasm` are the Stockfish chess
+engine compiled to WebAssembly by Nathan Rugg (https://github.com/nmrugg/stockfish.js),
+licensed under the GNU General Public License v3.0 (`dist/engine/COPYING.txt`).
+The plugin runs it as a separate program and talks to it over the UCI protocol;
+its source is available at https://github.com/official-stockfish/Stockfish and
+https://github.com/nmrugg/stockfish.js.

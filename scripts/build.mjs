@@ -101,6 +101,17 @@ for (const name of fs.readdirSync(path.join(root, "assets"))) {
   fs.copyFileSync(path.join(root, "assets", name), path.join(output, "assets", name));
 }
 
+// Stockfish (GPL-3.0) runs as a separate process: ship only the lite single-threaded build and its license.
+const engineSource = path.join(root, "node_modules", "stockfish");
+fs.mkdirSync(path.join(output, "engine"), { recursive: true });
+for (const name of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"]) {
+  fs.copyFileSync(path.join(engineSource, "bin", name), path.join(output, "engine", name));
+}
+fs.copyFileSync(path.join(engineSource, "Copying.txt"), path.join(output, "engine", "COPYING.txt"));
+// The engine is CommonJS; keep a "type": "module" package above it from loading it as ESM.
+fs.writeFileSync(path.join(output, "engine", "package.json"), `${JSON.stringify({ type: "commonjs" })}
+`);
+
 // Every declared entry must exist at the root of dist/ under its exact filename.
 for (const key of Object.keys(ENTRY_EXTENSIONS)) {
   if (manifest[key] === undefined) continue;
