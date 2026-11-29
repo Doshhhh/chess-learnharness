@@ -31,6 +31,20 @@ Legal moves: …`), so it corrects itself.
 
 ![Showing two boards, a line and a task](docs/chess-harness.png)
 
+## Play against Stockfish
+
+The **Chess** page in the sidebar is a game against Stockfish at a rating you
+pick from 400 to 2800. Every move you make gets a badge (★ best, ✓ good,
+?! inaccuracy, ? mistake, ?? blunder); on mistakes and blunders the coach model
+explains in a sentence or two what went wrong. Hint and Take back are there and
+are counted. After the game, the review shows both sides' accuracy, an
+evaluation graph, the three key moments and a suggested rating for the next
+game. Pick the coach model in **Settings → Chess**; without one, the app's cheap
+model is used.
+
+Below 1320 the bot picks among Stockfish's top five moves with human-like
+randomness; from 1320 it uses Stockfish's own `UCI_Elo` limit.
+
 ## Install
 
 1. Download `chess-<version>.zip` from the latest release.
