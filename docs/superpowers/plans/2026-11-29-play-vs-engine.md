@@ -365,9 +365,9 @@ test("the engine analyses, finds a mate in one and plays at a rating", { timeout
     assert.equal(new Set(lines.map((line) => line.move)).size, 3);
     for (const line of lines) assert.ok(legal(START_FEN).includes(line.move));
 
-    const [mate] = await engine.analyse("7k/8/6KQ/8/8/8/8/8 w - - 0 1", { depth: 8 });
+    const [mate] = await engine.analyse("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", { depth: 8 });
     assert.equal(mate!.mate, 1);
-    assert.ok(["h6g7", "h6h7"].includes(mate!.move));
+    assert.equal(mate!.move, "a1a8");
 
     assert.ok(legal(START_FEN).includes(await engine.play(START_FEN, { elo: 1500, movetime: 200 })));
   } finally {
