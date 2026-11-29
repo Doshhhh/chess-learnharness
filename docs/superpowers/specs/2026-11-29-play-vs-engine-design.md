@@ -45,22 +45,28 @@ frontend (main.ts)                       backend (backend.ts)
 | --- | --- |
 | `src/play/uci.ts` | Spawns the Stockfish lite single-threaded WASM build as a child Node process, speaks UCI over stdin/stdout, one request at a time (queue), restarts on crash. API: `analyse(fen, {depth, multipv})`, `bestMove(fen, {elo})`. |
 | `src/play/strength.ts` | Pure. Chooses the bot move: `elo >= 1320` → Stockfish `UCI_LimitStrength`/`UCI_Elo`; below → MultiPV 5 at low depth, pick by softmax over win chance with a temperature that grows as rating drops. |
-| `src/play/judge.ts` | Pure. Win chance from centipawns (Lichess formula), move classification by win-chance drop (inaccuracy ≥ 10, mistake ≥ 20, blunder ≥ 30 points; best = engine's top move), per-move and game accuracy (Lichess formula), key-moment selection, rating suggestion. |
+| `src/play/judge.ts` | Pure. Win chance 0–100 from centipawns (Lichess formula), move classification by the drop in the mover's win chance (Lichess thresholds: inaccuracy ≥ 5, mistake ≥ 10, blunder ≥ 15 points; best = engine's top move), per-move accuracy (Lichess formula), game accuracy (mean of the arithmetic and harmonic means of move accuracies), key-moment selection, rating suggestion. |
 | `src/play/game.ts` | Game state and its JSON file: id, color, elo, moves (SAN + eval + class + comment), hints/takebacks used, result, review. Validates moves with chess.js. |
 | `src/play/coach.ts` | Builds the model prompts (move comment, review summary, key moments) and calls `ctx.inference.complete`. Answers in the app language. |
 | `src/play/service.ts` | Backend operations: `play.current`, `play.new`, `play.move`, `play.hint`, `play.takeback`, `play.resign`, `play.review`, `play.retryComment`. Emits `play.update` events. |
 | `src/view/play.ts` | The page: setup, game and review screens. |
 
-Settings: one row, "Comment model", filled from `ctx.inference.catalog()`.
-Without a model, badges work and the feed shows where to pick one.
+Settings: one row, "Comment model" (`ctx.ui.mountModelPicker`). When none is
+picked, the host's cheap slot (`catalog().slots.cheap`) is used, as the
+Statistics plugin does. Without any model, badges work and the feed shows
+where to pick one.
 
 ### Engine
 
 - npm `stockfish` 19 (GPL-3.0). Only the lite single-threaded build is copied
   into `dist/engine/` by `scripts/build.mjs`, with its license. It runs as a
   separate process, so the plugin code stays MIT; THIRD-PARTY.md lists it.
-- Analysis per learner move: depth 14 on the position before and after the move.
-- Review: depth 14 on every position, in the background, with progress events.
+- Every position of the game is analysed once at depth 12 as it appears
+  (about 0.4 s each). The eval before a learner move is the eval cached
+  after the previous bot move, so a turn costs two analyses plus the bot move.
+- Review reuses those evals, fills any gap, then makes one model call.
+- The server already runs under `ELECTRON_RUN_AS_NODE=1`, so spawning
+  `process.execPath` with the engine file starts plain Node.
 
 ### Data flow of one learner move
 
