@@ -372,3 +372,256 @@
   color: var(--muted-foreground, #8d8d8d);
   font-size: 13px;
 }
+
+/* ── The Chess page: a game against Stockfish ───────────────────── */
+
+.ch-play {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(260px, 360px);
+  gap: 28px;
+  align-items: start;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.ch-play.ch-play-setup {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+
+@media (max-width: 860px) {
+  .ch-play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ch-play .ch-play-board {
+  width: 100%;
+}
+
+.ch-panel,
+.ch-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font: 14px "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+.ch-setup-title {
+  margin: 0;
+  font: 600 20px "Source Serif 4", Georgia, serif;
+}
+
+.ch-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ch-muted {
+  margin: 0;
+  color: var(--muted-foreground, #8d8d8d);
+}
+
+.ch-error {
+  color: var(--lh-warning, #f59e0b);
+}
+
+.ch-segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--border, #434343);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ch-seg {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground, #e6e6e6);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ch-seg.ch-on {
+  background: var(--foreground, #e6e6e6);
+  color: var(--background, #141414);
+}
+
+.ch-elo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.ch-slider {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--foreground, #e6e6e6);
+}
+
+.ch-elo-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--border, #434343);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground, #e6e6e6);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ch-btn:hover:not(:disabled) {
+  background: var(--accent, #2a2a2a);
+}
+
+.ch-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ch-btn.ch-primary {
+  border-color: transparent;
+  background: var(--foreground, #e6e6e6);
+  color: var(--background, #141414);
+  font-weight: 600;
+}
+
+.ch-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ch-movelist {
+  display: grid;
+  grid-template-columns: 2.4em 1fr 1fr;
+  gap: 2px 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 15px;
+}
+
+.ch-num {
+  align-self: center;
+  color: var(--muted-foreground, #8d8d8d);
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-movelist .ch-move {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+
+.ch-badge {
+  font: 700 12px "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+.ch-best { color: #5fb36b; }
+.ch-good { color: var(--muted-foreground, #8d8d8d); }
+.ch-inaccuracy { color: #e2b33c; }
+.ch-mistake { color: #e88a3c; }
+.ch-blunder { color: #e5534b; }
+
+.ch-move.ch-on .ch-badge {
+  color: inherit;
+}
+
+.ch-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.ch-feed:empty {
+  display: none;
+}
+
+.ch-feed-item {
+  padding: 8px 10px;
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  background: var(--accent, #1f1f1f);
+  cursor: pointer;
+}
+
+.ch-feed-item p {
+  margin: 4px 0 0;
+  color: var(--foreground, #e6e6e6);
+}
+
+.ch-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ch-assists,
+.ch-accuracy,
+.ch-summary {
+  margin: 0;
+}
+
+.ch-accuracy {
+  font-weight: 600;
+}
+
+.ch-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground, #8d8d8d);
+}
+
+.ch-graph {
+  width: 100%;
+  height: 72px;
+  border: 1px solid var(--border, #434343);
+  border-radius: 6px;
+}
+
+.ch-graph-mid {
+  stroke: var(--border, #434343);
+  stroke-width: 0.4;
+}
+
+.ch-graph-line {
+  fill: none;
+  stroke: var(--foreground, #e6e6e6);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.ch-moment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #434343);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground, #e6e6e6);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ch-moment:hover {
+  background: var(--accent, #2a2a2a);
+}
+
+.ch-settings h3 {
+  margin: 0 0 4px;
+}

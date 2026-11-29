@@ -1,6 +1,9 @@
 /** Interface strings (ru/en). "Auto" is the primary system language, like LearnHarness. */
 const ru = (globalThis.navigator?.language ?? "en").toLowerCase().startsWith("ru");
 
+/** The interface language, passed to the backend for coach texts. */
+export const LANG = ru ? "ru" : "en";
+
 export const T = {
   start: ru ? "Начальная позиция" : "Start position",
   first: ru ? "В начало" : "First",
@@ -21,6 +24,39 @@ export const T = {
   played: (line: string) => (ru ? `Ваши ходы: ${line}` : `Your moves: ${line}`),
   unavailable: ru ? "Доску не удалось показать" : "The board could not be shown",
   loading: ru ? "Расставляю фигуры…" : "Setting up the board…",
+  playView: ru ? "Шахматы" : "Chess",
+  playTitle: ru ? "Партия против Stockfish" : "A game against Stockfish",
+  white: ru ? "Белые" : "White",
+  black: ru ? "Чёрные" : "Black",
+  random: ru ? "Случайно" : "Random",
+  opponentRating: ru ? "Рейтинг соперника" : "Opponent rating",
+  playButton: ru ? "Играть" : "Play",
+  backToGame: ru ? "Вернуться к партии" : "Back to the game",
+  youPlay: (white: boolean) => (ru ? `Вы играете ${white ? "белыми" : "чёрными"}` : `You play ${white ? "White" : "Black"}`),
+  hint: ru ? "Подсказка" : "Hint",
+  takeback: ru ? "Взять ход назад" : "Take back",
+  resign: ru ? "Сдаться" : "Resign",
+  newGame: ru ? "Новая партия" : "New game",
+  win: ru ? "Вы выиграли" : "You won",
+  loss: ru ? "Вы проиграли" : "You lost",
+  drawn: ru ? "Ничья" : "Draw",
+  reason: (reason: string) =>
+    (ru ? { checkmate: "мат", stalemate: "пат", draw: "ничья по правилам", resign: "сдача" } : { checkmate: "checkmate", stalemate: "stalemate", draw: "draw by rule", resign: "resignation" })[reason] ?? reason,
+  reviewButton: ru ? "Разобрать партию" : "Review the game",
+  analysing: ru ? "Разбираю партию…" : "Reviewing the game…",
+  accuracy: (you: string, bot: string) => (ru ? `Точность: вы ${you}, соперник ${bot}` : `Accuracy: you ${you}, opponent ${bot}`),
+  assists: (hints: number, takebacks: number) => (ru ? `Подсказок: ${hints}, ходов назад: ${takebacks}` : `Hints: ${hints}, take-backs: ${takebacks}`),
+  keyMoments: ru ? "Ключевые моменты" : "Key moments",
+  suggest: (elo: number) => (ru ? `Следующая партия: рейтинг ${elo}` : `Next game: rating ${elo}`),
+  commentPending: ru ? "Тренер пишет…" : "The coach is writing…",
+  commentFailed: ru ? "Не удалось получить комментарий" : "Could not get a comment",
+  retry: ru ? "Повторить" : "Retry",
+  noModel: ru ? "Нет модели для комментариев: выберите её в настройках плагина" : "No model for comments: pick one in the plugin settings",
+  openSettings: ru ? "Открыть настройки" : "Open settings",
+  commentModel: ru ? "Модель для комментариев тренера" : "Model for coach comments",
+  commentModelHint: ru ? "Если не выбрана, берётся дешёвая модель из настроек LearnHarness." : "When none is picked, the cheap model from the LearnHarness settings is used.",
+  cls: (cls: string) =>
+    (ru ? { best: "лучший ход", good: "хороший ход", inaccuracy: "неточность", mistake: "ошибка", blunder: "зевок" } : { best: "best move", good: "good move", inaccuracy: "inaccuracy", mistake: "mistake", blunder: "blunder" })[cls] ?? cls,
 };
 
 /** "1. e4 e5 2. Nf3" numbering for a line starting from a FEN. */

@@ -7,6 +7,10 @@ import { mountBoards } from "./view/playback.ts";
 import { mountTaskAnswered, mountTaskEditor } from "./view/task.ts";
 import type { AnswerState } from "./view/task.ts";
 import { T } from "./view/text.ts";
+import { mountPlaySettings, mountPlayView } from "./view/play.ts";
+
+const PLAY_ICON =
+  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 2.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M6.5 6.5l-1 5h5l-1-5M4.5 13.5h7"/></svg>';
 
 const payloadOf = (input: unknown): unknown =>
   input && typeof input === "object" && "payload" in (input as Record<string, unknown>) ? (input as { payload: unknown }).payload : input;
@@ -112,6 +116,25 @@ export function activate(ctx: PluginFrontendContext): () => void {
         const played = movesIn(context.submission);
         mountTaskAnswered(container, task, played, gradeFrom(context.processing) ?? gradeTask(task, { moves: played }), context.signal);
       },
+    }),
+  );
+
+  disposers.push(
+    ctx.registerView({
+      id: "play",
+      name: T.playView,
+      mount(container, signal) {
+        mountPlayView(ctx, container, signal);
+        return () => container.replaceChildren();
+      },
+    }),
+  );
+  disposers.push(ctx.registerAction({ id: "open-play", name: T.playView, icon: PLAY_ICON, run: () => ctx.app.openView("play") }));
+  disposers.push(ctx.placeAction({ id: "play-sidebar", actionId: "open-play", location: "sidebar" }));
+  disposers.push(
+    ctx.registerSettings((container, signal) => {
+      mountPlaySettings(ctx, container, signal);
+      return () => container.replaceChildren();
     }),
   );
 
