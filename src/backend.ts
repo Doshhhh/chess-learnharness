@@ -11,6 +11,14 @@ import type { PluginBackendContext } from "learnharness-plugin-api";
 import { ChessInputError, describeBoards, gradeTask, parseBoards, parseTask } from "./engine.ts";
 import type { MoveAnswer } from "./engine.ts";
 import { INSTRUCTIONS, PROBLEM_DESCRIPTION, QUESTION_DESCRIPTION, SHOW_DESCRIPTION } from "./instructions.ts";
+import path from "node:path";
+import { createStore } from "./play/game.ts";
+import { NO_MODEL, PLAY_EVENT } from "./play/protocol.ts";
+import { PLAY_OPS, createPlayService } from "./play/service.ts";
+import { createEngine } from "./play/uci.ts";
+
+/** The Stockfish build copied into dist/engine/ by scripts/build.mjs. */
+export const ENGINE_FILE = "stockfish-19-lite-single.js";
 
 export const SHOW_TOOL = "chess_show";
 export const QUESTION_TYPE = "move";
@@ -152,6 +160,31 @@ export function activate(ctx: PluginBackendContext): () => void {
       },
     } as never),
   );
+
+  // The "Chess" page: games against Stockfish with coach comments.
+  const store = createStore(ctx.dataDirectory);
+  const engine = createEngine(path.join(ctx.directory, "engine", ENGINE_FILE));
+  disposers.push(() => engine.dispose());
+  const play = createPlayService({
+    store,
+    engine,
+    emit: (gameId) => ctx.events.emit(PLAY_EVENT, { gameId }),
+    complete: async (system, user) => {
+      const chosen = store.settings().model;
+      const pin = chosen ? { model: chosen } : (await ctx.inference.catalog()).slots?.cheap;
+      if (!pin?.model) throw new Error(NO_MODEL);
+      const message = await ctx.inference.complete({
+        model: { provider: pin.model.provider, id: pin.model.id },
+        purpose: "user",
+        signal: ctx.signal,
+        options: { maxTokens: 800, temperature: 0.3 },
+        context: { systemPrompt: system, messages: [{ role: "user", content: user, timestamp: Date.now() }] },
+      });
+      if (message.stopReason === "error" || message.stopReason === "aborted") throw new Error(message.errorMessage ?? "The model call failed.");
+      return message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+    },
+  });
+  for (const [name, method] of Object.entries(PLAY_OPS)) disposers.push(ctx.handle(name, (input) => play[method](input)));
 
   return () => {
     for (const dispose of disposers.reverse()) dispose();

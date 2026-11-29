@@ -1,5 +1,8 @@
 /** Chess plugin: the engine and the backend registrations. */
 import { test } from "node:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import assert from "node:assert/strict";
 import { activate } from "../src/backend.ts";
 import { ChessInputError, START_FEN, describeBoards, gradeTask, normalizeFen, parseBoards, parseTask } from "../src/engine.ts";
@@ -57,7 +60,14 @@ test("move numbering continues from the FEN and marks Black's first move", () =>
 
 test("the backend registers instructions, the show tool, a teaching question and a practice task", async () => {
   const registered: Record<string, unknown[]> = { instructions: [], tools: [], questions: [], problems: [] };
+  const handled: string[] = [];
   const ctx = {
+    directory: "/plugin",
+    dataDirectory: fs.mkdtempSync(path.join(os.tmpdir(), "chess-backend-")),
+    signal: new AbortController().signal,
+    events: { emit() {}, on: () => () => {} },
+    inference: { catalog: async () => ({ slots: {} }), complete: async () => { throw new Error("unused"); } },
+    handle: (name: string) => { handled.push(name); return () => {}; },
     registerInstructions: (value: unknown) => { registered.instructions!.push(value); return () => {}; },
     registerTools: (value: unknown) => { registered.tools!.push(value); return () => {}; },
     registerQuestionType: (value: unknown) => { registered.questions!.push(value); return () => {}; },
@@ -90,5 +100,6 @@ test("the backend registers instructions, the show tool, a teaching question and
   const problem = registered.problems![0] as { tool: { toolName: string }; processSubmission: (context: unknown) => { correct: boolean } };
   assert.equal(problem.tool.toolName, "chess_problem");
   assert.equal(problem.processSubmission({ input: { statement: "s", mode: "recall", modelSolution: "m", payload: { fen: ITALIAN, solution: ["Ng5"] } }, submission: { moves: ["h3"] } }).correct, false);
+  assert.ok(handled.includes("play.move") && handled.includes("play.settings.save"));
   cleanup();
 });
