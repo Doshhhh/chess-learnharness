@@ -29,8 +29,8 @@ export interface Interaction {
 
 export interface BoardView {
   readonly element: HTMLElement;
-  /** Show a position; `animate` slides the piece of that move (and the rook of a castle). */
-  set(state: BoardState, animate?: { from: string; to: string } | null): void;
+  /** Show a position; pieces that changed squares slide there, captured ones fade. */
+  set(state: BoardState): void;
   setInteraction(interaction: Interaction | null): void;
   dispose(): void;
 }
@@ -56,6 +56,10 @@ function cell(square: string, orientation: "white" | "black"): { col: number; ro
   const file = FILES.indexOf(square[0]!);
   const rank = Number(square[1]) - 1;
   return orientation === "white" ? { col: file, row: 7 - rank } : { col: 7 - file, row: rank };
+}
+
+function distance(a: string, b: string): number {
+  return Math.hypot(FILES.indexOf(a[0]!) - FILES.indexOf(b[0]!), Number(a[1]) - Number(b[1]));
 }
 
 function squareAt(col: number, row: number, orientation: "white" | "black"): string {
@@ -90,6 +94,8 @@ export function createBoard(document: Document, signal: AbortSignal): BoardView 
   let selected: string | null = null;
   let promotion: HTMLElement | null = null;
   let drag: { from: string; ghost: HTMLElement; pointer: number; startX: number; startY: number; moved: boolean } | null = null;
+  /** A move just made by dragging: that piece is already where it was dropped. */
+  let dropped: { from: string; to: string } | null = null;
   const pieceNodes = new Map<string, HTMLElement>();
 
   for (let index = 0; index < 64; index += 1) {
@@ -181,37 +187,57 @@ export function createBoard(document: Document, signal: AbortSignal): BoardView 
     }
   }
 
-  function drawPieces(animate: { from: string; to: string } | null): void {
+  /** Move the existing piece elements to the new position instead of redrawing them,
+   * so any change — a move, a step back, a jump through the line — slides. */
+  function drawPieces(instant: boolean): void {
     const next = pieces(state!.fen);
-    pieceNodes.forEach((node) => node.remove());
-    pieceNodes.clear();
+    const kept = new Map<string, HTMLElement>();
+    const left: [string, HTMLElement][] = [];
+    for (const [square, node] of pieceNodes) {
+      if (next.get(square) === node.dataset.piece) kept.set(square, node);
+      else left.push([square, node]);
+    }
+    const fresh: HTMLElement[] = [];
     for (const [square, piece] of next) {
-      const node = document.createElement("span");
-      const white = piece === piece.toUpperCase();
-      node.className = `ch-piece ${white ? "ch-white" : "ch-black"}`;
-      node.textContent = (white ? WHITE : BLACK)[piece.toLowerCase()]!;
+      if (kept.has(square)) continue;
+      // The nearest piece of the same kind that left its square is the one that came here.
+      let nearest = -1;
+      left.forEach(([from, node], index) => {
+        if (node.dataset.piece === piece && (nearest < 0 || distance(from, square) < distance(left[nearest]![0], square))) nearest = index;
+      });
+      let node: HTMLElement;
+      if (nearest >= 0) {
+        const [from, moved] = left.splice(nearest, 1)[0]!;
+        node = moved;
+        if (dropped?.from === from && dropped.to === square) node.classList.add("ch-no-anim");
+      } else {
+        node = document.createElement("span");
+        const white = piece === piece.toUpperCase();
+        node.className = `ch-piece ${white ? "ch-white" : "ch-black"} ch-no-anim ch-fade`;
+        node.textContent = (white ? WHITE : BLACK)[piece.toLowerCase()]!;
+        node.dataset.piece = piece;
+        piecesLayer.append(node);
+        fresh.push(node);
+      }
+      kept.set(square, node);
+    }
+    // Captured pieces fade out under the piece that takes them.
+    for (const [, node] of left) {
+      node.dataset.square = "";
+      node.classList.add("ch-fade", "ch-leaving");
+      setTimeout(() => node.remove(), 250);
+    }
+    pieceNodes.clear();
+    for (const [square, node] of kept) {
+      if (instant) node.classList.add("ch-no-anim");
       node.dataset.square = square;
       place(node, square);
-      piecesLayer.append(node);
       pieceNodes.set(square, node);
     }
-    if (!animate) return;
-    // Slide the moved piece (and the rook of a castle) from where it stood.
-    const slides: [string, string][] = [[animate.from, animate.to]];
-    const piece = next.get(animate.to);
-    if (piece && piece.toLowerCase() === "k" && Math.abs(FILES.indexOf(animate.from[0]!) - FILES.indexOf(animate.to[0]!)) === 2) {
-      const rank = animate.to[1];
-      slides.push(animate.to[0] === "g" ? [`h${rank}`, `f${rank}`] : [`a${rank}`, `d${rank}`]);
-    }
-    for (const [from, to] of slides) {
-      const node = pieceNodes.get(to);
-      if (!node) continue;
-      node.classList.add("ch-no-anim");
-      place(node, from);
-      void node.offsetWidth;
-      node.classList.remove("ch-no-anim");
-      place(node, to);
-    }
+    dropped = null;
+    void piecesLayer.offsetWidth;
+    for (const node of kept.values()) node.classList.remove("ch-no-anim");
+    for (const node of fresh) node.classList.remove("ch-fade");
   }
 
   function closePromotion(): void {
@@ -289,25 +315,31 @@ export function createBoard(document: Document, signal: AbortSignal): BoardView 
     if (!drag || event.pointerId !== drag.pointer) return;
     const current = drag;
     drag = null;
+    const target = current.moved ? squareFromPoint(event.clientX, event.clientY) : null;
+    const legal = target !== null && target !== current.from && interaction !== null && interaction.targets(current.from).includes(target);
+    // A legal drop stays where it was let go; an illegal one glides back.
+    if (legal) {
+      current.ghost.classList.add("ch-no-anim");
+      dropped = { from: current.from, to: target };
+    }
     current.ghost.classList.remove("ch-dragging");
     current.ghost.style.transform = "";
     if (!current.moved) return;
-    const target = squareFromPoint(event.clientX, event.clientY);
-    if (!target || target === current.from || !tryMove(current.from, target)) drawMarks();
+    if (!legal || !tryMove(current.from, target!)) drawMarks();
   };
   board.addEventListener("pointerup", endDrag, { signal });
   board.addEventListener("pointercancel", endDrag, { signal });
 
   return {
     element: root,
-    set(next, animate = null) {
+    set(next) {
       const orientationChanged = state?.orientation !== next.orientation;
       state = next;
       selected = null;
       closePromotion();
       root.dataset.orientation = next.orientation;
       if (orientationChanged) drawCoordinates();
-      drawPieces(animate);
+      drawPieces(orientationChanged);
       drawMarks();
       drawArrows();
     },

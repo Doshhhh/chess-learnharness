@@ -54,8 +54,7 @@ export function mountBoardCard(document: Document, model: BoardModel, signal: Ab
     playButton.setAttribute("aria-label", T.play);
   };
 
-  function show(next: number, animate: boolean): void {
-    const previous = ply;
+  function show(next: number): void {
     ply = Math.max(0, Math.min(model.plies.length, next));
     const current = ply === 0 ? null : model.plies[ply - 1]!;
     view.set(
@@ -65,9 +64,7 @@ export function mountBoardCard(document: Document, model: BoardModel, signal: Ab
         arrows: current && (current.arrows.length || current.highlights.length) ? current.arrows : ply === 0 || !hasLine ? model.arrows : [],
         highlights: current && (current.arrows.length || current.highlights.length) ? current.highlights : ply === 0 || !hasLine ? model.highlights : [],
         lastMove: current ? { from: current.from, to: current.to } : null,
-      },
-      animate && current && ply === previous + 1 ? { from: current.from, to: current.to } : null,
-    );
+      });
     const text = current?.comment ?? (ply === 0 ? model.caption : undefined) ?? (!hasLine ? model.caption : undefined);
     comment.textContent = text ?? "";
     comment.hidden = !text;
@@ -77,22 +74,22 @@ export function mountBoardCard(document: Document, model: BoardModel, signal: Ab
     nextButton.disabled = last.disabled = ply === model.plies.length;
   }
 
-  const first = iconButton(document, ICONS.first, T.first, () => { stop(); show(0, false); }, signal);
-  const prev = iconButton(document, ICONS.prev, T.prev, () => { stop(); show(ply - 1, false); }, signal);
-  const nextButton = iconButton(document, ICONS.next, T.next, () => { stop(); show(ply + 1, true); }, signal);
-  const last = iconButton(document, ICONS.last, T.last, () => { stop(); show(model.plies.length, false); }, signal);
+  const first = iconButton(document, ICONS.first, T.first, () => { stop(); show(0); }, signal);
+  const prev = iconButton(document, ICONS.prev, T.prev, () => { stop(); show(ply - 1); }, signal);
+  const nextButton = iconButton(document, ICONS.next, T.next, () => { stop(); show(ply + 1); }, signal);
+  const last = iconButton(document, ICONS.last, T.last, () => { stop(); show(model.plies.length); }, signal);
   const playButton = iconButton(document, ICONS.play, T.play, () => {
     if (timer) {
       stop();
       return;
     }
-    if (ply >= model.plies.length) show(0, false);
+    if (ply >= model.plies.length) show(0);
     playButton.innerHTML = ICONS.pause;
     playButton.title = T.pause;
     playButton.setAttribute("aria-label", T.pause);
     timer = setInterval(() => {
       if (ply >= model.plies.length) stop();
-      else show(ply + 1, true);
+      else show(ply + 1);
     }, 1100);
   }, signal);
 
@@ -107,14 +104,23 @@ export function mountBoardCard(document: Document, model: BoardModel, signal: Ab
       move.dataset.ply = String(entry.ply);
       move.textContent = entry.label;
       if (model.plies[entry.ply - 1]?.comment) move.classList.add("ch-has-comment");
-      move.addEventListener("click", () => { stop(); show(entry.ply, entry.ply === ply + 1); }, { signal });
+      move.addEventListener("click", () => { stop(); show(entry.ply); }, { signal });
       moves.append(move);
     }
     card.append(controls, moves);
+    // ← → Home End step through the line once the card has focus (click it).
+    card.tabIndex = 0;
+    card.addEventListener("keydown", (event) => {
+      const target = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: model.plies.length }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      stop();
+      show(target);
+    }, { signal });
   }
   card.append(comment);
   signal.addEventListener("abort", stop, { once: true });
-  show(ply, false);
+  show(ply);
   return card;
 }
 

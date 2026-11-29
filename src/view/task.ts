@@ -68,7 +68,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
     onChange(moves.length === 0 ? { status: "empty" } : { status: "ready", value: { moves: [...moves] } });
   }
 
-  function render(animate: { from: string; to: string } | null): void {
+  function render(): void {
     const chess = game();
     const history = chess.history({ verbose: true });
     const lastMove = history.at(-1);
@@ -79,9 +79,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
         arrows: moves.length === 0 ? task.arrows : [],
         highlights: moves.length === 0 ? task.highlights : [],
         lastMove: lastMove ? { from: lastMove.from, to: lastMove.to } : null,
-      },
-      animate,
-    );
+      });
     view.setInteraction(active && learnerTurn() && !chess.isGameOver() ? interaction : null);
     status.textContent = replyTimer
       ? T.opponent
@@ -117,7 +115,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
       try {
         san = playMove(chess, `${from}${to}${promotion ?? ""}`).san;
       } catch {
-        render(null);
+        render();
         return;
       }
       moves = [...moves, san];
@@ -134,11 +132,11 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
           if (signal.aborted) return;
           const played = playMove(game(), reply);
           moves = [...moves, played.san];
-          render({ from: played.from, to: played.to });
+          render();
           publish();
         }, 650);
       }
-      render({ from, to });
+      render();
       publish();
     },
   };
@@ -150,7 +148,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
     const keep = moves.length % 2 === 0 ? moves.length - 2 : moves.length - 1;
     moves = moves.slice(0, Math.max(0, keep));
     offLine = false;
-    render(null);
+    render();
     publish();
   }, { signal });
   reset.addEventListener("click", () => {
@@ -158,7 +156,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
     replyTimer = null;
     moves = [];
     offLine = false;
-    render(null);
+    render();
     publish();
   }, { signal });
 
@@ -179,7 +177,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
   }
 
   restore(initial);
-  render(null);
+  render();
   signal.addEventListener("abort", () => {
     if (replyTimer) clearTimeout(replyTimer);
     root.remove();
@@ -189,7 +187,7 @@ export function mountTaskEditor(container: HTMLElement, task: TaskModel, initial
     update(answer, nextActive) {
       active = nextActive;
       restore(answer);
-      render(null);
+      render();
     },
     focus() {
       view.element.querySelector<HTMLElement>(".ch-board")?.focus?.();

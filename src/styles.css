@@ -170,8 +170,28 @@
   font-size: 9.6cqw;
   line-height: 1;
   color: #111;
-  transition: left 0.24s ease, top 0.24s ease;
+  /* Short and soft: a move should read as a glide, not a show. */
+  transition: left 0.18s cubic-bezier(0.25, 0.8, 0.35, 1), top 0.18s cubic-bezier(0.25, 0.8, 0.35, 1), transform 0.15s ease-out, opacity 0.18s ease-out;
   pointer-events: none;
+}
+
+.ch-piece.ch-fade {
+  opacity: 0;
+}
+
+/* A captured piece fades under the one that takes it. */
+.ch-piece {
+  z-index: 1;
+}
+
+.ch-piece.ch-leaving {
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-piece {
+    transition: none;
+  }
 }
 
 /* A white disc behind pieces so they read on hatched squares, as in printed diagrams. */

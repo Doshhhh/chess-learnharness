@@ -11,7 +11,6 @@ import type { Interaction } from "./board.ts";
 import { LANG, T } from "./text.ts";
 
 const BADGE: Record<MoveClass, string> = { best: "★", good: "✓", inaccuracy: "?!", mistake: "?", blunder: "??" };
-type Slide = { from: string; to: string } | null;
 
 export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement, signal: AbortSignal): void {
   const document = container.ownerDocument;
@@ -56,13 +55,13 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
   }
 
   /** Show a game; keep following the newest move unless the learner is looking back. */
-  function show(next: Game | null, slide: Slide = null): void {
+  function show(next: Game | null): void {
     const following = !game || game.id !== next?.id || viewPly >= game.moves.length;
     game = next;
     if (!game) screen = "setup";
     if (game && following) viewPly = game.moves.length;
     viewPly = Math.min(viewPly, game?.moves.length ?? 0);
-    render(slide);
+    render();
   }
 
   async function load(): Promise<void> {
@@ -72,10 +71,10 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
     show(current);
   }
 
-  function render(slide: Slide = null): void {
+  function render(): void {
     if (signal.aborted) return;
     if (screen === "setup" || !game) renderSetup();
-    else renderGame(game, slide);
+    else renderGame(game);
   }
 
   function renderSetup(): void {
@@ -105,8 +104,7 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
           screen = "game";
           game = null;
           hint = null;
-          const first = next.moves[0];
-          show(next, first ? { from: first.uci.slice(0, 2), to: first.uci.slice(2, 4) } : null);
+          show(next);
         } else render();
       });
       render();
@@ -145,7 +143,7 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
     game = { ...before, moves: [...before.moves, mine], evals: [...before.evals, null] };
     viewPly = game.moves.length;
     busy = true;
-    render({ from: played.from, to: played.to });
+    render();
     const next = await call<Game>("play.move", { gameId: before.id, uci: played.lan });
     if (signal.aborted) return;
     if (!next) {
@@ -154,10 +152,9 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
       render();
       return;
     }
-    const reply = next.moves.length > before.moves.length + 1 ? next.moves.at(-1)! : null;
     game = next;
     viewPly = next.moves.length;
-    render(reply ? { from: reply.uci.slice(0, 2), to: reply.uci.slice(2, 4) } : null);
+    render();
   }
 
   async function act(operation: string, extra: Record<string, unknown> = {}): Promise<void> {
@@ -170,7 +167,7 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
     else render();
   }
 
-  function renderGame(current: Game, slide: Slide): void {
+  function renderGame(current: Game): void {
     root.classList.remove("ch-play-setup");
     const chess = new Chess(current.startFen);
     for (const move of current.moves.slice(0, viewPly)) chess.move(move.san);
@@ -183,7 +180,7 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
       ...(hint && live ? [{ from: hint.slice(0, 2), to: hint.slice(2, 4), color: "green" as const }] : []),
       ...(missed && current.result ? [{ from: missed.slice(0, 2), to: missed.slice(2, 4), color: "blue" as const }] : []),
     ];
-    board.set({ fen: chess.fen(), orientation: current.color, arrows, highlights: [], lastMove: last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null }, slide);
+    board.set({ fen: chess.fen(), orientation: current.color, arrows, highlights: [], lastMove: last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null });
     board.setInteraction(learnerTurn ? interactionFor(chess) : null);
 
     const left = el("div", "ch-card ch-play-board");
@@ -322,6 +319,17 @@ export function mountPlayView(ctx: PluginFrontendContext, container: HTMLElement
     }
     return box;
   }
+
+  // ← → Home End step through the game; a click on the board's last move comes back to play.
+  container.ownerDocument.addEventListener("keydown", (event) => {
+    if (!game || screen !== "game" || (event.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+    const target = { ArrowLeft: viewPly - 1, ArrowRight: viewPly + 1, Home: 0, End: game.moves.length }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    viewPly = Math.max(0, Math.min(game.moves.length, target));
+    hint = null;
+    render();
+  }, { signal });
 
   const off = ctx.onNotification((event) => {
     const id = (event.data as { gameId?: unknown } | undefined)?.gameId;
